@@ -1,0 +1,7 @@
+stt_per_minute_usd: 0.0043
+llm_input_per_1m_usd: 0.15
+llm_cached_per_1m_usd: 0.0375
+llm_output_per_1m_usd: 0.60
+tts_per_1k_chars_usd: 0.015
+transport_per_minute_usd: 0.004
+allocated_infra_per_call_usd: 0.001

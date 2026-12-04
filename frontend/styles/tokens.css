@@ -1,0 +1,19 @@
+:root {
+  --bg: #EAF0F8;
+  --ink: #1E2A44;
+  --ink-soft: #4B5878;
+
+  --clay-sky: #CFE3F7;
+  --clay-mint: #C9EFE0;
+  --clay-lilac: #DDD5F5;
+  --clay-butter: #FBEBB8;
+  --clay-peach: #FAD3C4;
+  --clay-rose: #FF6B6B;
+
+  --shadow-dark: rgba(60, 80, 120, 0.28);
+  --shadow-light: rgba(255, 255, 255, 0.9);
+
+  --radius-tile: 32px;
+  --radius-control: 20px;
+  --radius-pill: 999px;
+}

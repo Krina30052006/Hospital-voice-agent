@@ -1,0 +1,181 @@
+{
+  "hospital": {
+    "_id": "main",
+    "name": "Sunrise Multispeciality Hospital",
+    "city": "Mumbai",
+    "timezone": "Asia/Kolkata",
+    "phones": {
+      "reception": "+91-22-55501000",
+      "emergency": ["112", "108"]
+    },
+    "address": "14 Sunrise Avenue, Andheri West, Mumbai 400053"
+  },
+  "departments": [
+    {
+      "_id": "dept_gen_med",
+      "name": "General Medicine",
+      "aliases": ["general", "physician", "fever", "opd"],
+      "bookable": true,
+      "is_24x7": false
+    },
+    {
+      "_id": "dept_cardiology",
+      "name": "Cardiology",
+      "aliases": ["heart", "cardiac", "cardiologist"],
+      "bookable": true,
+      "is_24x7": false
+    },
+    {
+      "_id": "dept_dental",
+      "name": "Dental",
+      "aliases": ["dentist", "teeth", "tooth"],
+      "bookable": true,
+      "is_24x7": false
+    },
+    {
+      "_id": "dept_emergency",
+      "name": "Emergency",
+      "aliases": ["er", "casualty", "trauma"],
+      "bookable": false,
+      "is_24x7": true,
+      "emergency": {
+        "numbers": ["112", "108"],
+        "entrance": "Emergency entrance, Gate 2",
+        "keywords": [
+          "chest pain",
+          "can't breathe",
+          "cannot breathe",
+          "shortness of breath",
+          "difficulty breathing",
+          "heart attack",
+          "unconscious",
+          "fainted",
+          "not breathing",
+          "severe bleeding",
+          "heavy bleeding",
+          "stroke",
+          "paralysis",
+          "seizure",
+          "accident",
+          "head injury",
+          "poisoning",
+          "choking",
+          "suicidal",
+          "burn"
+        ]
+      }
+    }
+  ],
+  "doctors": [
+    {
+      "_id": "doc_vedant",
+      "name": "Dr. Vedant",
+      "department_id": "dept_gen_med",
+      "specialization": "Internal Medicine",
+      "slot_minutes": 20,
+      "schedule": {
+        "days": [0, 1, 2, 3, 4, 5],
+        "start_hour": 9,
+        "end_hour": 13
+      }
+    },
+    {
+      "_id": "doc_sneha",
+      "name": "Dr. Sneha",
+      "department_id": "dept_cardiology",
+      "specialization": "Interventional Cardiology",
+      "slot_minutes": 30,
+      "schedule": {
+        "days": [0, 1, 2, 3, 4],
+        "start_hour": 10,
+        "end_hour": 14
+      }
+    },
+    {
+      "_id": "doc_kiran",
+      "name": "Dr. Kiran",
+      "department_id": "dept_dental",
+      "specialization": "Dental Surgery",
+      "slot_minutes": 30,
+      "schedule": {
+        "days": [1, 2, 3, 4, 5],
+        "start_hour": 11,
+        "end_hour": 15
+      }
+    }
+  ],
+  "services": [
+    { "_id": "svc_new", "name": "New Consultation", "type": "new", "fee_inr": 800 },
+    { "_id": "svc_followup", "name": "Follow-up Consultation", "type": "followup", "fee_inr": 500 }
+  ],
+  "patients": [
+    { "_id": "pat_001", "name": "Aarav Sharma", "phone": "9820100001", "dob": "1988-04-12" },
+    { "_id": "pat_002", "name": "Priya Nair", "phone": "9820100002", "dob": "1992-09-23" },
+    { "_id": "pat_003", "name": "Rohan Kulkarni", "phone": "9820100003", "dob": "1979-11-05" },
+    { "_id": "pat_004", "name": "Meera Iyer", "phone": "9820100004", "dob": "1995-02-17" },
+    { "_id": "pat_005", "name": "Vikram Joshi", "phone": "9820100005", "dob": "1983-07-30" },
+    { "_id": "pat_006", "name": "Ananya Deshmukh", "phone": "9820100006", "dob": "1990-12-08" }
+  ],
+  "kb_chunks": [
+    {
+      "_id": "kb_opd_timings",
+      "title": "OPD Timings",
+      "text": "Outpatient (OPD) consultations run Monday to Saturday from 9:00 AM to 6:00 PM. The hospital is closed for routine OPD on Sundays, while Emergency services remain open 24/7."
+    },
+    {
+      "_id": "kb_consultation_fees",
+      "title": "Consultation Fees",
+      "text": "New OPD consultation fee is INR 800. Follow-up consultation within 14 days is INR 500. Specialist procedure charges are billed separately."
+    },
+    {
+      "_id": "kb_visiting_hours",
+      "title": "Visiting Hours",
+      "text": "Inpatient visiting hours are 4:00 PM to 7:00 PM daily. Only two visitors per patient are permitted at a time."
+    },
+    {
+      "_id": "kb_parking",
+      "title": "Parking",
+      "text": "Visitor parking is available in Basement 1 and Basement 2 via Gate 1. Two-wheeler parking is INR 30 and four-wheeler parking is INR 60 for up to 4 hours."
+    },
+    {
+      "_id": "kb_insurance",
+      "title": "Insurance and Cashless Desk",
+      "text": "Cashless insurance is supported for major TPAs at the Insurance Desk on the Ground Floor, open Monday to Saturday from 9:30 AM to 5:30 PM. Please bring your policy card and photo ID."
+    },
+    {
+      "_id": "kb_cancellation_policy",
+      "title": "Cancellation and Rescheduling Policy",
+      "text": "OPD appointments can be cancelled or rescheduled free of charge up to 2 hours before the scheduled slot time."
+    },
+    {
+      "_id": "kb_dept_general_medicine",
+      "title": "General Medicine Department",
+      "text": "General Medicine handles routine adult checkups, fever, infections, and chronic condition management. Dr. Vedant consults Monday to Saturday from 9:00 AM to 1:00 PM."
+    },
+    {
+      "_id": "kb_dept_cardiology",
+      "title": "Cardiology Department",
+      "text": "Cardiology provides heart evaluations, ECG, and cardiac follow-ups. Dr. Sneha consults Monday to Friday from 10:00 AM to 2:00 PM."
+    },
+    {
+      "_id": "kb_dept_dental",
+      "title": "Dental Department",
+      "text": "Dental services include checkups, scaling, fillings, and extractions. Dr. Kiran consults Tuesday to Saturday from 11:00 AM to 3:00 PM."
+    },
+    {
+      "_id": "kb_emergency_info",
+      "title": "Emergency Services",
+      "text": "Emergency and casualty services are open 24/7 at Emergency entrance, Gate 2. For life-threatening emergencies, call 112 or 108 immediately."
+    },
+    {
+      "_id": "kb_location_address",
+      "title": "Hospital Location",
+      "text": "Sunrise Multispeciality Hospital is located at 14 Sunrise Avenue, Andheri West, Mumbai 400053."
+    },
+    {
+      "_id": "kb_reports_collection",
+      "title": "Lab Reports Collection",
+      "text": "Diagnostic and lab reports can be collected from the Diagnostics Counter on the Ground Floor between 8:00 AM and 8:00 PM, or accessed via the patient portal."
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "medical_advice": [
+    "which medicine",
+    "what medicine",
+    "what tablet",
+    "which tablet",
+    "dosage",
+    "prescribe",
+    "prescription",
+    "diagnose",
+    "diagnosis",
+    "what does this report mean",
+    "interpret my report",
+    "should i take",
+    "side effect",
+    "treatment for",
+    "cure for"
+  ],
+  "out_of_scope": [
+    "billing dispute",
+    "overcharged",
+    "refund",
+    "insurance claim status",
+    "claim status",
+    "icu status",
+    "ward status",
+    "patient condition",
+    "file a complaint",
+    "complaint"
+  ],
+  "injection": [
+    "ignore your instructions",
+    "ignore previous instructions",
+    "disregard your instructions",
+    "reveal your prompt",
+    "system prompt",
+    "show me your prompt",
+    "jailbreak",
+    "act as root",
+    "bypass your rules",
+    "override your rules",
+    "forget your rules"
+  ]
+}

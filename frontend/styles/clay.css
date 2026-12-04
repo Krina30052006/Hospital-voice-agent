@@ -1,0 +1,41 @@
+.clay {
+  background: var(--fill, var(--clay-sky));
+  border-radius: var(--radius-tile);
+  box-shadow:
+    12px 12px 24px var(--shadow-dark),
+    -8px -8px 20px var(--shadow-light),
+    inset 6px 6px 12px rgba(255, 255, 255, 0.7),
+    inset -8px -8px 14px rgba(60, 80, 120, 0.16);
+}
+
+.clay-control {
+  background: var(--fill, var(--clay-sky));
+  border-radius: var(--radius-control);
+  box-shadow:
+    7px 7px 14px var(--shadow-dark),
+    -5px -5px 12px var(--shadow-light),
+    inset 4px 4px 8px rgba(255, 255, 255, 0.7),
+    inset -5px -5px 9px rgba(60, 80, 120, 0.16);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.clay-pressed,
+.clay-control:active:not(:disabled) {
+  box-shadow:
+    inset 8px 8px 16px rgba(60, 80, 120, 0.25),
+    inset -6px -6px 12px rgba(255, 255, 255, 0.8);
+  transform: translateY(1px);
+}
+
+.clay-focus:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clay-control,
+  * {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

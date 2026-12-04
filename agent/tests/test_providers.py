@@ -4,13 +4,13 @@ from providers.base import Delta, Transcript
 from providers.llm import FakeLLM
 from providers.registry import get_llm, get_stt, get_tts
 from providers.stt import DeepgramSTT, FakeSTT
-from providers.tts import CartesiaTTS, FakeTTS
+from providers.tts import ElevenLabsTTS, FakeTTS
 
 
 def test_registry_swaps_providers_without_code_change():
     assert isinstance(get_stt("deepgram"), DeepgramSTT)
     assert isinstance(get_stt("fake"), FakeSTT)
-    assert isinstance(get_tts("cartesia"), CartesiaTTS)
+    assert isinstance(get_tts("elevenlabs"), ElevenLabsTTS)
     assert isinstance(get_tts("fake"), FakeTTS)
     assert isinstance(get_llm("fast", model_override="fake"), FakeLLM)
 

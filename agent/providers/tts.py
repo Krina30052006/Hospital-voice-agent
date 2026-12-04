@@ -3,11 +3,12 @@ from collections.abc import AsyncIterator
 from providers.base import AudioChunk
 
 
-class CartesiaTTS:
-    """Cartesia streaming TTS adapter (English)."""
+class ElevenLabsTTS:
+    """ElevenLabs streaming TTS adapter (English)."""
 
-    def __init__(self, voice_id: str = "en-calm-frontdesk"):
+    def __init__(self, voice_id: str = "21m00Tcm4TlvDq8ikWAM", model_id: str = "eleven_turbo_v2_5"):
         self.voice_id = voice_id
+        self.model_id = model_id
 
     async def synth(self, text_stream: AsyncIterator[str]) -> AsyncIterator[AudioChunk]:
         async for text in text_stream:

@@ -1,30 +1,26 @@
 .clay {
-  background: var(--fill, var(--clay-sky));
+  background: color-mix(in srgb, var(--fill, var(--clay-sky)) 72%, rgba(255, 255, 255, 0.55));
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: var(--border-brutal);
   border-radius: var(--radius-tile);
-  box-shadow:
-    12px 12px 24px var(--shadow-dark),
-    -8px -8px 20px var(--shadow-light),
-    inset 6px 6px 12px rgba(255, 255, 255, 0.7),
-    inset -8px -8px 14px rgba(60, 80, 120, 0.16);
+  box-shadow: var(--shadow-brutal);
 }
 
 .clay-control {
-  background: var(--fill, var(--clay-sky));
+  background: color-mix(in srgb, var(--fill, var(--clay-sky)) 78%, rgba(255, 255, 255, 0.65));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 2px solid var(--ink);
   border-radius: var(--radius-control);
-  box-shadow:
-    7px 7px 14px var(--shadow-dark),
-    -5px -5px 12px var(--shadow-light),
-    inset 4px 4px 8px rgba(255, 255, 255, 0.7),
-    inset -5px -5px 9px rgba(60, 80, 120, 0.16);
-  transition: transform 120ms ease, box-shadow 120ms ease;
+  box-shadow: var(--shadow-brutal-sm);
+  transition: transform 100ms ease, box-shadow 100ms ease;
 }
 
 .clay-pressed,
 .clay-control:active:not(:disabled) {
-  box-shadow:
-    inset 8px 8px 16px rgba(60, 80, 120, 0.25),
-    inset -6px -6px 12px rgba(255, 255, 255, 0.8);
-  transform: translateY(1px);
+  box-shadow: 1px 1px 0px var(--ink);
+  transform: translate(3px, 3px);
 }
 
 .clay-focus:focus-visible {

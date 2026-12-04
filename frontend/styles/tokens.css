@@ -10,10 +10,12 @@
   --clay-peach: #FAD3C4;
   --clay-rose: #FF6B6B;
 
-  --shadow-dark: rgba(60, 80, 120, 0.28);
-  --shadow-light: rgba(255, 255, 255, 0.9);
+  --border-brutal: 2.5px solid var(--ink);
+  --shadow-brutal: 6px 6px 0px var(--ink);
+  --shadow-brutal-sm: 4px 4px 0px var(--ink);
+  --glass-blur: blur(14px);
 
-  --radius-tile: 32px;
-  --radius-control: 20px;
+  --radius-tile: 20px;
+  --radius-control: 12px;
   --radius-pill: 999px;
 }

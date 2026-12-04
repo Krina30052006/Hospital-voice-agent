@@ -9,7 +9,7 @@ class AgentSettings(BaseSettings):
     )
 
     STT_PROVIDER: str = "deepgram"
-    TTS_PROVIDER: str = "cartesia"
+    TTS_PROVIDER: str = "elevenlabs"
     LLM_FAST: str = "gemini-2.5-flash"
     LLM_STRONG: str = "gemini-2.5-pro"
 

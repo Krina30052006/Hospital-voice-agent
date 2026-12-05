@@ -45,7 +45,13 @@ class OpenAICompatibleLLM:
 
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             async with client.stream("POST", url, headers=headers, json=payload) as resp:
-                resp.raise_for_status()
+                if resp.is_error:
+                    body = (await resp.aread()).decode("utf-8", errors="replace")
+                    raise httpx.HTTPStatusError(
+                        f"{resp.status_code} {resp.reason_phrase}: {body}",
+                        request=resp.request,
+                        response=resp,
+                    )
                 async for line in resp.aiter_lines():
                     if not line.startswith("data: "):
                         continue

@@ -85,6 +85,42 @@ class PiperTTS:
                     await proc.wait()
 
 
+class EdgeTTS:
+    """Free neural TTS using edge-tts, decoded to 24 kHz mono PCM via PyAV."""
+
+    def __init__(
+        self,
+        voice: str = "en-IN-NeerjaNeural",
+        sample_rate: int = agent_settings.AUDIO_SAMPLE_RATE,
+    ):
+        self.voice = voice
+        self.sample_rate = sample_rate
+
+    async def synth(self, text_stream: AsyncIterator[str]) -> AsyncIterator[AudioChunk]:
+        import io
+        import av
+        import edge_tts
+
+        async for part in text_stream:
+            clean = part.strip()
+            if not clean:
+                continue
+            comm = edge_tts.Communicate(clean, self.voice)
+            mp3_buf = bytearray()
+            async for msg in comm.stream():
+                if msg["type"] == "audio":
+                    mp3_buf.extend(msg["data"])
+            if not mp3_buf:
+                continue
+            container = av.open(io.BytesIO(bytes(mp3_buf)), format="mp3")
+            resampler = av.AudioResampler(format="s16", layout="mono", rate=self.sample_rate)
+            for frame in container.decode(audio=0):
+                for resampled in resampler.resample(frame):
+                    pcm = resampled.to_ndarray().tobytes()
+                    if pcm:
+                        yield AudioChunk(data=pcm, sample_rate=self.sample_rate)
+
+
 class FakeTTS:
     async def synth(self, text_stream: AsyncIterator[str]) -> AsyncIterator[AudioChunk]:
         async for part in text_stream:

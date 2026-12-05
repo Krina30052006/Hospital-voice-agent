@@ -2,7 +2,7 @@ from config import agent_settings
 from providers.base import LLM, STT, TTS
 from providers.llm import FakeLLM, OpenAICompatibleLLM
 from providers.stt import DeepgramSTT, FakeSTT, WhisperSTT
-from providers.tts import ElevenLabsTTS, FakeTTS, PiperTTS
+from providers.tts import EdgeTTS, ElevenLabsTTS, FakeTTS, PiperTTS
 
 
 def get_stt(provider: str | None = None) -> STT:
@@ -24,6 +24,8 @@ def get_tts(provider: str | None = None) -> TTS:
         return ElevenLabsTTS()
     if name == "piper":
         return PiperTTS()
+    if name == "edge":
+        return EdgeTTS()
     raise ValueError(f"Unsupported TTS_PROVIDER: {name}")
 
 

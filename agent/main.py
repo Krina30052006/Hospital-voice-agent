@@ -32,11 +32,13 @@ class VoiceLoop:
         turn_handler: Callable[[str], Awaitable[AsyncIterator[str] | str]] | None = None,
         publish_event: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
         filler_delay_seconds: float = 1.2,
+        on_audio_chunk: Callable[[bytes, int], Awaitable[None]] | None = None,
     ):
         self.tts = tts or get_tts("fake")
         self.turn_handler = turn_handler
         self.publish_event = publish_event
         self.filler_delay_seconds = filler_delay_seconds
+        self.on_audio_chunk = on_audio_chunk
         self._current_tts_task: asyncio.Task | None = None
         self._speaking = False
         self._unclear_count = 0
@@ -58,6 +60,8 @@ class VoiceLoop:
         try:
             async for chunk in self.tts.synth(text_stream):
                 self.spoken_chunks.append(chunk.data)
+                if self.on_audio_chunk:
+                    await self.on_audio_chunk(chunk.data, chunk.sample_rate)
         except asyncio.CancelledError:
             logger.info("TTS interrupted by barge-in")
             raise
@@ -183,6 +187,7 @@ async def run_livekit_session(ctx: Any) -> None:
         turn_idx += 1
         t0 = time.perf_counter()
         reply = await orchestrator.handle_turn(text)
+        logger.info("Agent reply: %s", reply)
         for ev in orchestrator.events:
             await _publish(ev)
         orchestrator.events.clear()
@@ -201,7 +206,65 @@ async def run_livekit_session(ctx: Any) -> None:
         )
         return reply
 
-    loop = VoiceLoop(tts=get_tts(), turn_handler=_turn_handler, publish_event=_publish)
+    from livekit import rtc
+
+    audio_source = rtc.AudioSource(sample_rate=agent_settings.AUDIO_SAMPLE_RATE, num_channels=1)
+    agent_track = rtc.LocalAudioTrack.create_audio_track("agent-voice", audio_source)
+    await ctx.room.local_participant.publish_track(agent_track)
+
+    tts = get_tts()
+
+    async def _on_audio_chunk(pcm_bytes: bytes, sample_rate: int) -> None:
+        if not pcm_bytes or len(pcm_bytes) % 2 != 0:
+            return
+        frame = rtc.AudioFrame(
+            data=pcm_bytes,
+            sample_rate=sample_rate,
+            num_channels=1,
+            samples_per_channel=len(pcm_bytes) // 2,
+        )
+        try:
+            await audio_source.capture_frame(frame)
+        except Exception:
+            pass
+
+    loop = VoiceLoop(
+        tts=tts,
+        turn_handler=_turn_handler,
+        publish_event=_publish,
+        on_audio_chunk=_on_audio_chunk,
+    )
+    stt = get_stt()
+
+    async def _consume_mic_track(track: rtc.Track) -> None:
+        try:
+            logger.info("Subscribed to caller audio track, starting STT stream")
+            audio_stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1)
+
+            async def _pcm_iter():
+                async for ev in audio_stream:
+                    yield bytes(ev.frame.data)
+
+            async for t in stt.stream(_pcm_iter()):
+                logger.info("STT transcript (final=%s): %s", t.is_final, t.text)
+                await _publish(
+                    {"type": "transcript", "speaker": "caller", "text": t.text, "is_final": t.is_final}
+                )
+                if t.is_final and t.text.strip():
+                    await loop.on_user_speech_started()
+                    await loop.handle_transcript(t.text, t.confidence)
+        except Exception as exc:
+            logger.exception("Mic track / STT error: %s", exc)
+
+    @ctx.room.on("track_subscribed")
+    def _on_track_subscribed(track: rtc.Track, publication: Any, participant: Any) -> None:
+        if track.kind == rtc.TrackKind.KIND_AUDIO:
+            asyncio.create_task(_consume_mic_track(track))
+
+    for p in ctx.room.remote_participants.values():
+        for pub in p.track_publications.values():
+            if pub.track and pub.track.kind == rtc.TrackKind.KIND_AUDIO:
+                asyncio.create_task(_consume_mic_track(pub.track))
 
     @ctx.room.on("data_received")
     def _on_data(packet: Any) -> None:
@@ -232,18 +295,23 @@ async def run_livekit_session(ctx: Any) -> None:
             await metrics.post_turn(metrics.turns[-1])
 
 
-async def main() -> None:
+def _run_worker() -> None:
     if os.getenv("AGENT_MODE", "").lower() == "fake":
-        logger.info("Starting VoiceLoop in AGENT_MODE=fake")
-        loop = VoiceLoop(tts=get_tts("fake"))
-        await loop.start_call()
+        asyncio.run(main())
         return
 
     logger.info("VoiceLoop worker ready (LiveKit URL=%s)", agent_settings.LIVEKIT_URL)
     from livekit.agents import WorkerOptions, cli
 
-    cli.run_app(WorkerOptions(entrypoint_fnc=run_livekit_session))
+    cli.run_app(
+        WorkerOptions(
+            entrypoint_fnc=run_livekit_session,
+            ws_url=agent_settings.LIVEKIT_URL,
+            api_key=agent_settings.LIVEKIT_API_KEY,
+            api_secret=agent_settings.LIVEKIT_API_SECRET,
+        )
+    )
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    _run_worker()

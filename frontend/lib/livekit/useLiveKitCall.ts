@@ -36,7 +36,7 @@ export function useLiveKitCall(
           if (msg?.type === "transcript") {
             onCaption({
               id: `${Date.now()}-${Math.random()}`,
-              speaker: msg.speaker === "user" ? "You" : "Agent",
+              speaker: msg.speaker === "user" || msg.speaker === "caller" ? "You" : "Agent",
               text: String(msg.text || ""),
               isFinal: Boolean(msg.is_final ?? true),
             });
@@ -48,11 +48,20 @@ export function useLiveKitCall(
         }
       });
 
+      room.on(RoomEvent.TrackSubscribed, (track: any) => {
+        if (track?.kind === "audio") {
+          const el = track.attach();
+          el.autoplay = true;
+          document.body.appendChild(el);
+        }
+      });
+
       room.on(RoomEvent.Reconnecting, () => setStatus("reconnecting"));
       room.on(RoomEvent.Reconnected, () => setStatus("connected"));
       room.on(RoomEvent.Disconnected, () => setStatus("disconnected"));
 
       await room.connect(url, token);
+      await room.startAudio().catch(() => {});
       await room.localParticipant.setMicrophoneEnabled(true);
       setStatus("connected");
     } catch (err: any) {

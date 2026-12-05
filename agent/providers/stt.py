@@ -43,7 +43,13 @@ class DeepgramSTT:
                         await ws.send(chunk)
                 await ws.send(json.dumps({"type": "CloseStream"}))
 
+            async def _keepalive():
+                while True:
+                    await asyncio.sleep(5.0)
+                    await ws.send(json.dumps({"type": "KeepAlive"}))
+
             sender_task = asyncio.create_task(_sender())
+            keepalive_task = asyncio.create_task(_keepalive())
             try:
                 async for raw in ws:
                     msg = json.loads(raw)
@@ -59,8 +65,9 @@ class DeepgramSTT:
                         confidence=float(alts[0].get("confidence", 1.0)),
                     )
             finally:
-                if not sender_task.done():
-                    sender_task.cancel()
+                for t in (sender_task, keepalive_task):
+                    if not t.done():
+                        t.cancel()
 
 
 class WhisperSTT:

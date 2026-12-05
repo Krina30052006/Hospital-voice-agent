@@ -40,13 +40,9 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  if ((pathname === "/login" || pathname === "/register") && role) {
-    return NextResponse.redirect(new URL(role === "admin" ? "/admin" : "/dashboard", req.url));
-  }
-
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/register"],
+  matcher: ["/dashboard/:path*", "/admin/:path*"],
 };

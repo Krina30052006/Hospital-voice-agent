@@ -1,8 +1,8 @@
 from config import agent_settings
 from providers.base import LLM, STT, TTS
 from providers.llm import FakeLLM, OpenAICompatibleLLM
-from providers.stt import DeepgramSTT, FakeSTT
-from providers.tts import ElevenLabsTTS, FakeTTS
+from providers.stt import DeepgramSTT, FakeSTT, WhisperSTT
+from providers.tts import ElevenLabsTTS, FakeTTS, PiperTTS
 
 
 def get_stt(provider: str | None = None) -> STT:
@@ -11,6 +11,8 @@ def get_stt(provider: str | None = None) -> STT:
         return FakeSTT()
     if name == "deepgram":
         return DeepgramSTT()
+    if name == "whisper":
+        return WhisperSTT()
     raise ValueError(f"Unsupported STT_PROVIDER: {name}")
 
 
@@ -20,6 +22,8 @@ def get_tts(provider: str | None = None) -> TTS:
         return FakeTTS()
     if name == "elevenlabs":
         return ElevenLabsTTS()
+    if name == "piper":
+        return PiperTTS()
     raise ValueError(f"Unsupported TTS_PROVIDER: {name}")
 
 

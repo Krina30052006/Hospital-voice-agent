@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.deps import get_call_id, get_database, require_agent_key, require_dashboard_auth
+from app.deps import get_call_id, get_database, require_agent_key, require_role
 from app.schemas import ok
 from app.services.calls import compute_metrics, ingest_event
 from app.services.emergency import log_emergency
@@ -12,7 +12,7 @@ from app.services.kb import search_kb
 from app.services.messaging import send_sms
 
 agent_router = APIRouter(tags=["Operations"], dependencies=[Depends(require_agent_key)])
-dashboard_router = APIRouter(tags=["Metrics"], dependencies=[Depends(require_dashboard_auth)])
+dashboard_router = APIRouter(tags=["Metrics"], dependencies=[Depends(require_role("admin"))])
 
 
 class KBSearchRequest(BaseModel):

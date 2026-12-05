@@ -1,12 +1,19 @@
 import asyncio
+import json
 import logging
+import os
+import time
+import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 
 from config import agent_settings
 from events import handoff_event, state_event
+from metrics import CallMetricsTracker, TurnMetrics
+from orchestrator import Orchestrator, SessionState
 from providers.base import TTS
-from providers.registry import get_tts
+from providers.registry import get_llm, get_stt, get_tts
+from tools import HospitalToolClient
 
 logger = logging.getLogger(__name__)
 
@@ -113,8 +120,129 @@ class VoiceLoop:
         return True
 
 
+async def handle_ui_action(
+    payload: dict[str, Any],
+    orchestrator: Orchestrator,
+    loop: VoiceLoop,
+) -> None:
+    """Route incoming UI data-channel actions into Orchestrator/VoiceLoop."""
+    action = payload.get("action")
+    if action == "select_slot":
+        slot_id = payload.get("slot_id", "")
+        await loop.handle_transcript(f"I select slot {slot_id}")
+    elif action == "confirm":
+        await loop.handle_transcript("yes")
+    elif action == "decline":
+        await loop.handle_transcript("no")
+    elif action == "request_human":
+        await loop.handle_transcript("Please connect me to a human")
+    elif action == "mute":
+        logger.info("Caller mute state: %s", payload.get("muted"))
+
+
+async def run_livekit_session(ctx: Any) -> None:
+    """LiveKit worker entrypoint for a single call room."""
+    await ctx.connect()
+    call_id = getattr(ctx.room, "name", None) or str(uuid.uuid4())
+    tools = HospitalToolClient(call_id=call_id)
+    session = SessionState(call_id=call_id)
+    # Validate login-issued call token from participant metadata if present
+    meta_raw = getattr(getattr(ctx.room, "local_participant", None), "metadata", "") or ""
+    if meta_raw:
+        try:
+            meta = json.loads(meta_raw)
+            if meta.get("call_token"):
+                import httpx
+                async with httpx.AsyncClient(timeout=4.0) as client:
+                    resp = await client.post(
+                        f"{agent_settings.BACKEND_URL}/calls/validate-token",
+                        headers={"X-Agent-Key": agent_settings.AGENT_API_KEY},
+                        json={"token": meta["call_token"]},
+                    )
+                    if resp.status_code == 200:
+                        data = resp.json().get("data", {})
+                        session.verified_patient_id = data.get("patient_id")
+                        session.verified_via = "login"
+        except Exception as exc:
+            logger.warning("Call token validation failed: %s", exc)
+    orchestrator = Orchestrator(
+        session,
+        tools,
+        fast_llm=get_llm("fast"),
+        strong_llm=get_llm("strong"),
+    )
+    metrics = CallMetricsTracker(call_id=call_id)
+    turn_idx = 0
+
+    async def _publish(ev: dict[str, Any]) -> None:
+        data = json.dumps(ev).encode("utf-8")
+        await ctx.room.local_participant.publish_data(data, reliable=True)
+
+    async def _turn_handler(text: str) -> str:
+        nonlocal turn_idx
+        turn_idx += 1
+        t0 = time.perf_counter()
+        reply = await orchestrator.handle_turn(text)
+        for ev in orchestrator.events:
+            await _publish(ev)
+        orchestrator.events.clear()
+        await _publish({"type": "transcript", "speaker": "agent", "text": reply, "is_final": True})
+        latency_ms = (time.perf_counter() - t0) * 1000
+        metrics.record_turn(
+            TurnMetrics(
+                turn=turn_idx,
+                transcript=text,
+                intent=session.intent or "unknown",
+                route="fast",
+                tools=[],
+                turn_latency_ms=latency_ms,
+                tts_chars=len(reply),
+            )
+        )
+        return reply
+
+    loop = VoiceLoop(tts=get_tts(), turn_handler=_turn_handler, publish_event=_publish)
+
+    @ctx.room.on("data_received")
+    def _on_data(packet: Any) -> None:
+        try:
+            payload = json.loads(packet.data.decode("utf-8"))
+            asyncio.create_task(handle_ui_action(payload, orchestrator, loop))
+        except Exception as exc:
+            logger.warning("Invalid data-channel payload: %s", exc)
+
+    await loop.start_call()
+
+    silence_task: asyncio.Task | None = None
+
+    async def _silence_watcher() -> None:
+        while True:
+            await asyncio.sleep(agent_settings.SILENCE_TIMEOUT_SECONDS)
+            should_close = await loop.on_silence_timeout()
+            if should_close:
+                break
+
+    silence_task = asyncio.create_task(_silence_watcher())
+    try:
+        while getattr(ctx.room, "connection_state", None) != "disconnected":
+            await asyncio.sleep(0.5)
+    finally:
+        silence_task.cancel()
+        if metrics.turns:
+            await metrics.post_turn(metrics.turns[-1])
+
+
 async def main() -> None:
+    if os.getenv("AGENT_MODE", "").lower() == "fake":
+        logger.info("Starting VoiceLoop in AGENT_MODE=fake")
+        loop = VoiceLoop(tts=get_tts("fake"))
+        await loop.start_call()
+        return
+
     logger.info("VoiceLoop worker ready (LiveKit URL=%s)", agent_settings.LIVEKIT_URL)
+    from livekit.agents import WorkerOptions, cli
+
+    cli.run_app(WorkerOptions(entrypoint_fnc=run_livekit_session))
 
 
 if __name__ == "__main__":

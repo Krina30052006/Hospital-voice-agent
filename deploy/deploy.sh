@@ -10,7 +10,7 @@ gcloud run deploy hospital-backend \
   --project "$PROJECT_ID" \
   --region "$REGION" \
   --allow-unauthenticated \
-  --set-secrets="MONGODB_URI=MONGODB_URI:latest,AGENT_API_KEY=AGENT_API_KEY:latest,DASHBOARD_PASSWORD=DASHBOARD_PASSWORD:latest"
+  --set-secrets="MONGODB_URI=MONGODB_URI:latest,AGENT_API_KEY=AGENT_API_KEY:latest,JWT_SECRET=JWT_SECRET:latest"
 
 echo "Deploying frontend to Cloud Run..."
 gcloud run deploy hospital-frontend \
@@ -18,7 +18,7 @@ gcloud run deploy hospital-frontend \
   --project "$PROJECT_ID" \
   --region "$REGION" \
   --allow-unauthenticated \
-  --set-secrets="DASHBOARD_PASSWORD=DASHBOARD_PASSWORD:latest"
+  --set-secrets="JWT_SECRET=JWT_SECRET:latest"
 
 echo "Deploying agent worker (always-on, min-instances=1, no-cpu-throttling)..."
 gcloud run deploy hospital-agent \

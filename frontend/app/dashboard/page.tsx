@@ -5,111 +5,115 @@ import Link from "next/link";
 import { BentoGrid } from "@/components/BentoGrid";
 import { BentoTile } from "@/components/BentoTile";
 import { ClayButton } from "@/components/ClayButton";
-import { MetricTile } from "@/components/MetricTile";
 
-interface MetricsSummary {
-  total_calls: number;
-  resolved_calls: number;
-  resolved_rate_with_emergency: number;
-  resolved_rate_without_emergency: number;
-  cost_per_resolved_call_usd: number;
-  p50_latency_ms: number;
-  p95_latency_ms: number;
+interface AppointmentItem {
+  id: string;
+  doctor: string;
+  department: string;
+  start: string;
+  status: string;
 }
 
-export default function DashboardOverviewPage() {
-  const [metrics, setMetrics] = useState<MetricsSummary | null>(null);
-  const [includeEmergency, setIncludeEmergency] = useState(true);
+interface CallItem {
+  call_id: string;
+  started_at?: string;
+  intent: string;
+  outcome: string;
+  summary: string;
+}
+
+export default function PatientDashboardPage() {
+  const [name, setName] = useState("there");
+  const [nextAppt, setNextAppt] = useState<AppointmentItem | null>(null);
+  const [calls, setCalls] = useState<CallItem[]>([]);
 
   useEffect(() => {
-    const load = async () => {
-      if (document.hidden) return;
-      try {
-        const res = await fetch("/api/dashboard/metrics/summary");
-        const json = await res.json();
-        if (json.success) setMetrics(json.data);
-      } catch {
-        // Keep last known metrics
-      }
-    };
-    load();
-    const id = setInterval(load, 10000);
-    return () => clearInterval(id);
+    fetch("/api/dashboard/me/profile", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const full = j?.data?.name;
+        if (full) setName(String(full).split(" ")[0]);
+      })
+      .catch(() => {});
+
+    fetch("/api/dashboard/me/appointments?status=upcoming", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const list = j?.data?.appointments ?? [];
+        if (list.length > 0) setNextAppt(list[0]);
+      })
+      .catch(() => {});
+
+    fetch("/api/dashboard/me/calls", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setCalls((j?.data?.calls ?? []).slice(0, 3)))
+      .catch(() => {});
   }, []);
 
-  const resolvedRate = metrics
-    ? includeEmergency
-      ? metrics.resolved_rate_with_emergency
-      : metrics.resolved_rate_without_emergency
-    : 0;
-  const p95Sec = metrics ? (metrics.p95_latency_ms / 1000).toFixed(2) : "0.00";
+  const handleLogout = async () => {
+    await fetch("/api/dashboard/auth/logout", { method: "POST", credentials: "include" });
+    window.location.href = "/login";
+  };
 
   return (
-    <main className="min-h-screen py-6">
-      <header className="px-8 flex flex-wrap items-center justify-between gap-4 mb-2">
-        <h1
-          className="text-3xl font-semibold text-[var(--ink)]"
-          style={{ fontFamily: "var(--font-display), sans-serif" }}
-        >
-          Operator Dashboard
+    <main className="min-h-screen py-4">
+      <header className="px-4 md:px-6 xl:px-8 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold" style={{ fontFamily: "var(--font-display), sans-serif" }}>
+          Hello, {name}
         </h1>
-        <nav className="flex gap-3">
-          <Link href="/dashboard/calls" className="clay-control clay-focus px-4 py-2 font-semibold">
-            Calls
-          </Link>
-          <Link href="/dashboard/escalations" className="clay-control clay-focus px-4 py-2 font-semibold">
-            Escalations
-          </Link>
-          <Link href="/dashboard/evals" className="clay-control clay-focus px-4 py-2 font-semibold">
-            Evals
-          </Link>
+        <nav className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+          <Link href="/dashboard/call" className="underline">Talk to assistant</Link>
+          <Link href="/dashboard/appointments" className="underline">Appointments</Link>
+          <Link href="/dashboard/history" className="underline">History</Link>
+          <Link href="/dashboard/profile" className="underline">Profile</Link>
+          <ClayButton size="md" onClick={handleLogout}>Logout</ClayButton>
         </nav>
       </header>
 
+      <div className="mx-4 md:mx-6 xl:mx-8 mt-3 px-4 py-2 rounded-xl bg-[var(--clay-rose)] border border-[var(--ink)] flex items-center justify-between text-sm font-semibold">
+        <span>In an emergency call 112 or 108</span>
+        <div className="flex gap-3">
+          <a href="tel:112" className="underline">112</a>
+          <a href="tel:108" className="underline">108</a>
+        </div>
+      </div>
+
       <BentoGrid>
-        <MetricTile title="Calls today" value={metrics?.total_calls ?? 0} status="neutral" size="S" />
-        <BentoTile title="Resolved rate" size="S" fill={resolvedRate >= 0.85 ? "mint" : "butter"}>
-          <div
-            className="text-3xl font-semibold text-[var(--ink)] mb-2"
-            style={{ fontFamily: "var(--font-display), sans-serif" }}
-          >
-            {(resolvedRate * 100).toFixed(0)}%
-          </div>
-          <ClayButton
-            variant="primary"
-            onClick={() => setIncludeEmergency(!includeEmergency)}
-          >
-            {includeEmergency ? "With emergency" : "Without emergency"}
-          </ClayButton>
+        <BentoTile title="AI Voice Assistant" size="L" fill="sky">
+          <p className="mb-4">Book, reschedule, cancel appointments, or ask hospital questions.</p>
+          <Link href="/dashboard/call" className="clay-control clay-focus inline-block px-5 py-3 font-semibold">
+            Talk to assistant
+          </Link>
         </BentoTile>
-        <MetricTile
-          title="Cost per resolved call"
-          value={`$${(metrics?.cost_per_resolved_call_usd ?? 0).toFixed(4)}`}
-          status="ok"
-          size="S"
-          large
-        />
-        <MetricTile
-          title="P95 latency"
-          value={`${p95Sec} s`}
-          status={Number(p95Sec) <= 2.0 ? "ok" : "warn"}
-          size="S"
-          subtitle="Target: ≤ 2.0 s"
-        />
-        <MetricTile
-          title="False confirmations"
-          value={0}
-          status="ok"
-          size="S"
-          subtitle="Target: 0"
-        />
-        <MetricTile
-          title="Hallucination rate"
-          value="0.0%"
-          status="ok"
-          size="S"
-          subtitle="Target: ≤ 2%"
-        />
+
+        <BentoTile title="Next Appointment" size="L" fill="mint">
+          {nextAppt ? (
+            <div>
+              <p className="font-semibold">{nextAppt.doctor} — {nextAppt.department}</p>
+              <p className="text-sm text-[var(--ink-soft)] mt-1">{nextAppt.start}</p>
+              <Link href="/dashboard/appointments" className="underline text-sm font-semibold mt-3 inline-block">
+                Manage appointments
+              </Link>
+            </div>
+          ) : (
+            <p className="text-sm text-[var(--ink-soft)]">No upcoming appointments.</p>
+          )}
+        </BentoTile>
+
+        <BentoTile title="Recent Activity" size="Wide" fill="butter">
+          {calls.length === 0 ? (
+            <p className="text-sm text-[var(--ink-soft)]">No recent calls yet.</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {calls.map((c) => (
+                <li key={c.call_id} className="flex justify-between border-b border-[var(--ink)]/10 pb-1">
+                  <span>{c.summary || c.intent}</span>
+                  <span className="text-[var(--ink-soft)]">{c.outcome}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </BentoTile>
       </BentoGrid>
     </main>
   );

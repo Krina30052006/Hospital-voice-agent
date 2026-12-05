@@ -1,8 +1,11 @@
+import logging
 from typing import Any
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from pymongo import ASCENDING, IndexModel
 
 from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 _client: AsyncIOMotorClient | None = None
 
@@ -61,3 +64,28 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
     await db.audit_logs.create_indexes(
         [IndexModel([("call_id", ASCENDING), ("timestamp", ASCENDING)])]
     )
+    await db.users.create_indexes(
+        [IndexModel([("email", ASCENDING)], unique=True)]
+    )
+    await db.sessions.create_indexes(
+        [
+            IndexModel([("jti", ASCENDING)], unique=True),
+            IndexModel([("expires_at", ASCENDING)], expireAfterSeconds=0),
+        ]
+    )
+
+
+async def check_embedding_dimensions(db: AsyncIOMotorDatabase) -> None:
+    """Verify stored KB embeddings match the configured EMBEDDING_DIMENSIONS."""
+    sample = await db.kb_chunks.find_one({}, {"embedding": 1})
+    if not sample or "embedding" not in sample:
+        return
+    actual = len(sample["embedding"])
+    expected = settings.EMBEDDING_DIMENSIONS
+    if actual != expected:
+        msg = (
+            f"KB embedding dimension mismatch: stored={actual}, configured={expected}. "
+            "Drop and recreate kb_vector_index in Atlas, then re-run hospital_seed/seed_hospital.py."
+        )
+        logger.error(msg)
+        raise ValueError(msg)

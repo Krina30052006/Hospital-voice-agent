@@ -207,17 +207,21 @@ async def cancel(
     db: Any,
     appointment_id: str,
     confirmed: bool,
-    token: str | None,
+    token: str | None = None,
     call_id: str = "system",
+    patient_id: str | None = None,
 ) -> AppointmentResult:
     if not confirmed:
         return AppointmentResult(
             success=False, error_code="NOT_CONFIRMED", message="Explicit confirmation is required."
         )
 
-    token_patient_id, err_res = _check_token(token)
-    if err_res:
-        return err_res
+    if patient_id is not None:
+        token_patient_id = patient_id
+    else:
+        token_patient_id, err_res = _check_token(token)
+        if err_res:
+            return err_res
 
     appt = await db.appointments.find_one({"_id": appointment_id})
     if not appt:

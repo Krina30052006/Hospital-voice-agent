@@ -1,14 +1,9 @@
-import hashlib
-import math
-from typing import Any, Protocol
+from typing import Any
 
 from pydantic import BaseModel
 
 from app.config import settings
-
-
-class EmbeddingProvider(Protocol):
-    def embed(self, text: str) -> list[float]: ...
+from app.services.embeddings import EmbeddingProvider, FakeEmbedder, get_embedding_provider
 
 
 _STOP_WORDS = {
@@ -67,11 +62,12 @@ async def search_kb(
     db: Any,
     query: str,
     k: int = 3,
-    score_threshold: float = 0.25,
+    score_threshold: float | None = None,
     embedder: EmbeddingProvider | None = None,
 ) -> KBSearchResult:
+    threshold = settings.KB_SCORE_THRESHOLD if score_threshold is None else score_threshold
     provider = embedder or get_embedding_provider()
-    query_vec = provider.embed(query)
+    query_vec = provider.embed_query(query)
 
     docs: list[dict[str, Any]] = []
     try:
@@ -123,6 +119,6 @@ async def search_kb(
         )
         for d in docs
     ]
-    if not chunks or chunks[0].score < score_threshold:
+    if not chunks or chunks[0].score < threshold:
         return KBSearchResult(chunks=[], no_answer=True)
     return KBSearchResult(chunks=chunks, no_answer=False)

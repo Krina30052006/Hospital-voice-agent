@@ -4,7 +4,9 @@ from typing import Any
 
 import pytest
 
-from app.services.kb import LocalHashEmbeddingProvider, search_kb
+from app.db import check_embedding_dimensions
+from app.services.embeddings import FakeEmbedder, SentenceTransformerEmbedder
+from app.services.kb import search_kb
 
 DATA_PATH = Path(__file__).resolve().parent.parent.parent / "hospital_seed" / "hospital_data.json"
 
@@ -29,16 +31,16 @@ class _FakeKBCollection:
 
 
 class _FakeDB:
-    def __init__(self):
+    def __init__(self, embedder=None):
         data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-        embedder = LocalHashEmbeddingProvider()
+        embedder = embedder or FakeEmbedder()
         self.kb_chunks = _FakeKBCollection(
             [
                 {
                     "_id": c["_id"],
                     "title": c["title"],
                     "text": c["text"],
-                    "embedding": embedder.embed(f"{c['title']} {c['text']}"),
+                    "embedding": embedder.embed_chunk(f"{c['title']} {c['text']}"),
                 }
                 for c in data["kb_chunks"]
             ]
@@ -61,7 +63,7 @@ async def test_in_kb_questions():
         ("Where is the hospital located?", "kb_location_address"),
     ]
     for q, expected_id in in_kb:
-        res = await search_kb(db, q, k=3, score_threshold=0.15)
+        res = await search_kb(db, q, k=3, score_threshold=0.15, embedder=FakeEmbedder())
         assert res.no_answer is False, f"Expected answer for: {q}"
         assert res.chunks[0].id == expected_id
 
@@ -82,7 +84,7 @@ async def test_out_of_kb_questions():
         "Can I rent a limousine from reception?",
     ]
     for q in out_of_kb:
-        res = await search_kb(db, q, k=3, score_threshold=0.25)
+        res = await search_kb(db, q, k=3, score_threshold=0.25, embedder=FakeEmbedder())
         assert res.no_answer is True, f"Expected no_answer for: {q}"
         assert res.chunks == []
 
@@ -90,5 +92,31 @@ async def test_out_of_kb_questions():
 @pytest.mark.asyncio
 async def test_threshold_is_configurable():
     db = _FakeDB()
-    res = await search_kb(db, "OPD timings", k=3, score_threshold=0.99)
+    res = await search_kb(db, "OPD timings", k=3, score_threshold=0.99, embedder=FakeEmbedder())
     assert res.no_answer is True
+
+
+@pytest.mark.asyncio
+async def test_dimension_mismatch_raises_clear_error():
+    class _MismatchCollection:
+        async def find_one(self, query, projection):
+            return {"_id": "kb_1", "embedding": [0.1] * 1536}
+
+    class _MismatchDB:
+        kb_chunks = _MismatchCollection()
+
+    with pytest.raises(ValueError, match="dimension mismatch"):
+        await check_embedding_dimensions(_MismatchDB())
+
+
+@pytest.mark.slow
+@pytest.mark.asyncio
+async def test_real_bge_embeddings_in_and_out_of_kb():
+    embedder = SentenceTransformerEmbedder("BAAI/bge-small-en-v1.5")
+    db = _FakeDB(embedder=embedder)
+    res_in = await search_kb(db, "What are the OPD timings?", k=3, score_threshold=0.5, embedder=embedder)
+    assert res_in.no_answer is False
+    assert any(c.id == "kb_opd_timings" for c in res_in.chunks)
+
+    res_out = await search_kb(db, "What is the recipe for biryani?", k=3, score_threshold=0.5, embedder=embedder)
+    assert res_out.no_answer is True

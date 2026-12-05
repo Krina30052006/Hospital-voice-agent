@@ -16,6 +16,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from app.config import settings  # noqa: E402
 from app.db import ensure_indexes, get_db  # noqa: E402
+from app.services.embeddings import get_embedding_provider  # noqa: E402
 
 DEFAULT_DATA_PATH = Path(__file__).resolve().parent / "hospital_data.json"
 
@@ -128,12 +129,13 @@ async def seed_database(
             )
             slot_count += 1
 
+    embedder = get_embedding_provider()
     for chunk in data["kb_chunks"]:
         chunk_doc = {
             "_id": chunk["_id"],
             "title": chunk["title"],
             "text": chunk["text"],
-            "embedding": embed_text(f"{chunk['title']} {chunk['text']}"),
+            "embedding": embedder.embed_chunk(f"{chunk['title']} {chunk['text']}"),
         }
         await db.kb_chunks.update_one(
             {"_id": chunk["_id"]}, {"$set": chunk_doc}, upsert=True

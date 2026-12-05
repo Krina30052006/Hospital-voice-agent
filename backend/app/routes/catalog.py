@@ -9,6 +9,19 @@ from app.services.catalog import list_departments, list_doctors
 router = APIRouter(tags=["Catalog & Availability"], dependencies=[Depends(require_agent_key)])
 
 
+@router.get("/public/info")
+async def public_info():
+    return ok(
+        {
+            "hospital_name": "Sunrise Multispeciality Hospital",
+            "address": "12 MG Road, Bandra West, Mumbai 400050",
+            "opd_timings": "Mon–Sat, 9:00 AM – 5:00 PM IST",
+            "emergency_numbers": ["112", "108"],
+            "departments": ["General Medicine", "Cardiology", "Dental"],
+        }
+    )
+
+
 @router.get("/departments")
 async def get_departments(db=Depends(get_database)):
     depts = await list_departments(db)

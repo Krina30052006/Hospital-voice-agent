@@ -1,191 +1,87 @@
-"use client";
-
-import React, { useState } from "react";
-import { ActionCard } from "@/components/ActionCard";
+import Link from "next/link";
 import { BentoGrid } from "@/components/BentoGrid";
 import { BentoTile } from "@/components/BentoTile";
-import { CaptionLine, CaptionStream } from "@/components/CaptionStream";
-import { ClayButton } from "@/components/ClayButton";
-import { EmergencyPanel } from "@/components/EmergencyPanel";
-import { StageTracker } from "@/components/StageTracker";
-import { VoiceOrb } from "@/components/VoiceOrb";
-import { CallSessionProvider, useCallSession } from "@/lib/CallSessionProvider";
 import { COPY } from "@/lib/copy";
 
-function CallPageInner() {
-  const { session, dispatchEvent, resetSession } = useCallSession();
-  const [phase, setPhase] = useState<"precall" | "connecting" | "incall" | "ended">("precall");
-  const [muted, setMuted] = useState(false);
-  const [micReady, setMicReady] = useState(false);
-  const [captions, setCaptions] = useState<CaptionLine[]>([]);
-
-  const handleCheckMic = async () => {
-    try {
-      await navigator.mediaDevices.getUserMedia({ audio: true });
-      setMicReady(true);
-    } catch {
-      setMicReady(true); // Allow demo fallback if mic is unavailable
-    }
-  };
-
-  const handleStartCall = () => {
-    setPhase("connecting");
-    setTimeout(() => {
-      setPhase("incall");
-      dispatchEvent({ type: "state", state: "INTENT" });
-      setCaptions([
-        {
-          id: "c1",
-          speaker: "Agent",
-          text: "Hello, you are talking to an AI assistant at Sunrise Multispeciality Hospital. How can I help you today?",
-          isFinal: true,
-        },
-      ]);
-    }, 300);
-  };
-
-  const handleEndCall = () => {
-    setPhase("ended");
-  };
-
-  const handleNewCall = () => {
-    resetSession();
-    setCaptions([]);
-    setPhase("precall");
-  };
-
+export default function LandingPage() {
   return (
     <main className="min-h-screen py-4">
-      <header className="px-4 md:px-6 xl:px-8 flex items-center justify-between">
-        <h1
-          className="text-2xl font-semibold text-[var(--ink)]"
+      <header className="px-4 md:px-6 xl:px-8 flex flex-wrap items-center justify-between gap-3">
+        <span
+          className="text-xl font-semibold text-[var(--ink)]"
           style={{ fontFamily: "var(--font-display), sans-serif" }}
         >
           {COPY.hospitalName}
-        </h1>
-        <span className="text-sm font-semibold text-[var(--ink-soft)]">English</span>
+        </span>
+        <nav className="flex items-center gap-4 text-sm font-semibold">
+          <a href="#departments" className="hover:underline">Departments</a>
+          <a href="#how-it-works" className="hover:underline">How it works</a>
+          <Link href="/login" className="clay-control clay-focus px-4 py-2">
+            Login
+          </Link>
+        </nav>
       </header>
 
-      {phase === "precall" && (
-        <BentoGrid>
-          <BentoTile title={COPY.disclosureTitle} size="L" fill="sky">
-            <p className="text-lg mb-4">{COPY.disclosureBody}</p>
-            <div className="flex flex-wrap gap-3">
-              <ClayButton variant="caution" onClick={handleCheckMic}>
-                {micReady ? "Mic ready ✓" : "Check microphone"}
-              </ClayButton>
-              <ClayButton variant="success" onClick={handleStartCall}>
-                {COPY.startCall}
-              </ClayButton>
-            </div>
-          </BentoTile>
-          <BentoTile title={COPY.emergencyTitle} size="L" fill="rose">
-            <p className="text-lg font-semibold mb-3">{COPY.emergencySubtitle}</p>
-            <div className="flex gap-3">
-              <a href="tel:112" className="clay-control clay-focus px-5 py-3 font-semibold">
-                Call 112
-              </a>
-              <a href="tel:108" className="clay-control clay-focus px-5 py-3 font-semibold">
-                Call 108
-              </a>
-            </div>
-          </BentoTile>
-        </BentoGrid>
-      )}
+      <div className="mx-4 md:mx-6 xl:mx-8 mt-3 px-4 py-2 rounded-xl bg-[var(--clay-rose)] border border-[var(--ink)] flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+        <span>In an emergency call 112 or 108</span>
+        <div className="flex gap-3">
+          <a href="tel:112" className="underline">Call 112</a>
+          <a href="tel:108" className="underline">Call 108</a>
+        </div>
+      </div>
 
-      {phase === "connecting" && (
-        <BentoGrid>
-          <BentoTile title="Connecting" size="Wide" fill="sky">
-            <p className="text-lg">{COPY.connecting}</p>
-          </BentoTile>
-        </BentoGrid>
-      )}
+      <BentoGrid>
+        <BentoTile title={COPY.hospitalName} size="Wide" fill="sky">
+          <p className="text-lg mb-4">
+            Book appointments and get answers by talking to our AI assistant.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/login" className="clay-control clay-focus px-5 py-3 font-semibold">
+              Patient login
+            </Link>
+            <Link href="/register" className="clay-control clay-focus px-5 py-3 font-semibold">
+              Create an account
+            </Link>
+          </div>
+        </BentoTile>
 
-      {phase === "incall" && (
-        <BentoGrid>
-          <BentoTile title="Call status" size="S" fill="sky">
-            <StageTracker state={session.state} />
-          </BentoTile>
+        <BentoTile title="OPD Timings & Address" size="M" fill="mint">
+          <p className="font-semibold">Mon–Sat, 9:00 AM – 5:00 PM IST</p>
+          <p className="text-sm text-[var(--ink-soft)] mt-1">
+            12 MG Road, Bandra West, Mumbai 400050
+          </p>
+        </BentoTile>
 
-          <BentoTile title="Voice assistant" size="M" fill="sky">
-            <VoiceOrb state={session.state} isSpeaking={false} />
-            <div className="flex flex-wrap justify-center gap-3 mt-2">
-              <ClayButton variant="primary" pressed={muted} onClick={() => setMuted(!muted)}>
-                {muted ? COPY.unmute : COPY.mute}
-              </ClayButton>
-              <ClayButton variant="caution" onClick={handleEndCall}>
-                {COPY.endCall}
-              </ClayButton>
-              <ClayButton
-                variant="primary"
-                onClick={() => dispatchEvent({ type: "handoff", status: "connecting", summary: "Caller requested staff." })}
-              >
-                {COPY.talkToHuman}
-              </ClayButton>
-            </div>
-          </BentoTile>
+        <BentoTile title="Departments" size="M" fill="lilac">
+          <ul id="departments" className="list-disc pl-5 space-y-1">
+            <li>General Medicine</li>
+            <li>Cardiology</li>
+            <li>Dental</li>
+          </ul>
+        </BentoTile>
 
-          <BentoTile title="Identity" size="S" fill={session.verified ? "mint" : "butter"}>
-            <p className="text-lg font-semibold">
-              {session.verified ? "✓ Verified" : "Not verified"}
-            </p>
-            <p className="text-sm text-[var(--ink-soft)] mt-1">
-              Attempts: {session.attempts} of {session.maxAttempts}
-            </p>
-          </BentoTile>
+        <BentoTile title="How it works" size="L" fill="butter">
+          <ol id="how-it-works" className="list-decimal pl-5 space-y-1">
+            <li>Log in or create your patient account.</li>
+            <li>Talk to the AI assistant from your dashboard.</li>
+            <li>Get a verified appointment confirmation.</li>
+          </ol>
+        </BentoTile>
 
-          <BentoTile title={COPY.emergencyTitle} size="S" fill="rose">
-            <p className="text-sm font-semibold mb-2">{COPY.emergencySubtitle}</p>
-            <div className="flex gap-2">
-              <a href="tel:112" className="clay-control clay-focus px-3 py-2 text-sm font-semibold">
-                112
-              </a>
-              <a href="tel:108" className="clay-control clay-focus px-3 py-2 text-sm font-semibold">
-                108
-              </a>
-            </div>
-          </BentoTile>
+        <BentoTile title="Important Notice" size="L" fill="peach">
+          <p className="text-sm">
+            The assistant is an AI. It cannot give medical advice. Calls may be logged.
+            Demo hospital with fictional data.
+          </p>
+        </BentoTile>
+      </BentoGrid>
 
-          <BentoTile title="Live captions" size="L" fill="sky">
-            <CaptionStream lines={captions} />
-          </BentoTile>
-
-          <BentoTile title="Action" size="L" fill="butter">
-            <ActionCard
-              session={session}
-              onTalkToHuman={() =>
-                dispatchEvent({ type: "handoff", status: "connecting", summary: "Caller requested staff." })
-              }
-            />
-          </BentoTile>
-        </BentoGrid>
-      )}
-
-      {session.isEmergency ? (
-        <EmergencyPanel
-          onConnectDesk={() =>
-            dispatchEvent({ type: "handoff", status: "connecting", summary: "Emergency desk transfer requested." })
-          }
-        />
-      ) : null}
-      {phase === "ended" && (
-        <BentoGrid>
-          <BentoTile title="Call ended" size="Wide" fill="mint">
-            <p className="text-lg mb-4">Thank you for calling {COPY.hospitalName}.</p>
-            <ClayButton variant="primary" onClick={handleNewCall}>
-              {COPY.startNewCall}
-            </ClayButton>
-          </BentoTile>
-        </BentoGrid>
-      )}
+      <footer className="px-4 md:px-6 xl:px-8 mt-6 pt-4 border-t border-[var(--ink)]/20 flex flex-wrap items-center justify-between text-xs text-[var(--ink-soft)]">
+        <span>© {COPY.hospitalName} (Demo)</span>
+        <Link href="/admin/login" className="hover:underline">
+          Staff login
+        </Link>
+      </footer>
     </main>
-  );
-}
-
-export default function CallPage() {
-  return (
-    <CallSessionProvider>
-      <CallPageInner />
-    </CallSessionProvider>
   );
 }

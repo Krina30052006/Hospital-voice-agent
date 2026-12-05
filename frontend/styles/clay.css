@@ -1,19 +1,15 @@
 .clay {
-  background: color-mix(in srgb, var(--fill, var(--clay-sky)) 72%, rgba(255, 255, 255, 0.55));
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: var(--border-brutal);
+  background: color-mix(in srgb, var(--fill, var(--clay-sky)) 88%, white);
+  border: var(--clay-border);
   border-radius: var(--radius-tile);
-  box-shadow: var(--shadow-brutal);
+  box-shadow: var(--clay-shadow);
 }
 
 .clay-control {
-  background: color-mix(in srgb, var(--fill, var(--clay-sky)) 78%, rgba(255, 255, 255, 0.65));
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 2px solid var(--ink);
+  background: color-mix(in srgb, var(--fill, var(--clay-sky)) 92%, white);
+  border: var(--clay-border);
   border-radius: var(--radius-control);
-  box-shadow: var(--shadow-brutal-sm);
+  box-shadow: var(--clay-shadow-sm);
   transition: transform 100ms ease, box-shadow 100ms ease;
 }
 

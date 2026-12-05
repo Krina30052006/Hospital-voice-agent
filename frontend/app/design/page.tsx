@@ -17,7 +17,7 @@ export default function DesignPreviewPage() {
           className="text-3xl font-semibold text-[var(--ink)]"
           style={{ fontFamily: "var(--font-display), sans-serif" }}
         >
-          Glassmorphism + Neo-Brutalism Design System
+          Bento Grid + Claymorphism Design System
         </h1>
       </div>
 

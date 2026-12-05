@@ -6,10 +6,10 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from app.deps import get_database, require_dashboard_auth
+from app.deps import get_database, require_role
 from app.schemas import err, ok
 
-router = APIRouter(tags=["Dashboard"], dependencies=[Depends(require_dashboard_auth)])
+router = APIRouter(tags=["Dashboard"], dependencies=[Depends(require_role("admin"))])
 
 LATEST_EVAL_PATH = Path(__file__).resolve().parent.parent.parent.parent / "evals" / "latest_run.json"
 
